@@ -106,3 +106,16 @@ export const restoreWatchList = async ({ base_url, token, id }) => {
         throw error;
     }
 };
+
+export const getSightings = async ({ base_url, token, watchListId }) => {
+    try {
+        const response = await axios.get(`${base_url}sighting-reports`, {
+            headers: authHeaders(token),
+            params: { watch_list_id: watchListId, paginate: false },
+        });
+        return response.data.data ?? response.data;
+    } catch (error) {
+        console.log(error);
+        throw error;
+    }
+};

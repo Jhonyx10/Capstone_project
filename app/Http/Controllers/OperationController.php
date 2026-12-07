@@ -31,13 +31,15 @@ class OperationController extends Controller
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'name'      => ['required', 'string', 'max:255'],
-            'latitude'  => ['nullable', 'numeric', 'between:-90,90'],
-            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
-            'geofence'  => ['nullable', new PolygonGeofence],
-            'status'    => ['sometimes', Rule::in(OperationService::OPERATION_STATUSES)],
-            'event_date' => ['nullable', 'date'],
-            'zone_id' => ['nullable', 'integer', 'exists:zones,id'],
+            'name'          => ['required', 'string', 'max:255'],
+            'latitude'      => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude'     => ['nullable', 'numeric', 'between:-180,180'],
+            'geofence'      => ['nullable', new PolygonGeofence],
+            'status'        => ['sometimes', Rule::in(OperationService::OPERATION_STATUSES)],
+            'event_date'    => ['nullable', 'date'],
+            'zone_id'       => ['nullable', 'integer', 'exists:zones,id'],
+            // optional link to a (non-deleted) watch list entry
+            'watch_list_id' => ['nullable', 'integer', 'exists:watch_lists,id,deleted_at,NULL'],
         ]);
 
         return response()->json($this->operations->createOperation($data), 201);
@@ -51,12 +53,14 @@ class OperationController extends Controller
     public function update(Request $request, Operation $operation): JsonResponse
     {
         $data = $request->validate([
-            'name'      => ['sometimes', 'required', 'string', 'max:255'],
-            'latitude'  => ['nullable', 'numeric', 'between:-90,90'],
-            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
-            'geofence'  => ['nullable', new PolygonGeofence],
-            'status'    => ['sometimes', Rule::in(OperationService::OPERATION_STATUSES)],
-            'zone_id' => ['nullable', 'integer', 'exists:zones,id'],
+            'name'          => ['sometimes', 'required', 'string', 'max:255'],
+            'latitude'      => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude'     => ['nullable', 'numeric', 'between:-180,180'],
+            'geofence'      => ['nullable', new PolygonGeofence],
+            'status'        => ['sometimes', Rule::in(OperationService::OPERATION_STATUSES)],
+            'event_date'    => ['nullable', 'date'],
+            'zone_id'       => ['nullable', 'integer', 'exists:zones,id'],
+            'watch_list_id' => ['nullable', 'integer', 'exists:watch_lists,id,deleted_at,NULL'],
         ]);
 
         return response()->json(

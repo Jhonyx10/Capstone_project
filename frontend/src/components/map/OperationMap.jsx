@@ -6,6 +6,7 @@ import useAppState from "../../store/useAppState";
 import DrawControl from "./DrawControl";
 import { getBounds } from "../../functions/geo";
 import IgpitGeoFence from "../../assets/geomap/igpityoungsville.json";
+import { getStyleOptions, defaultStyleKey } from "./mapStyles";
 
 const OperationMap = ({
     operationGeofence = null,
@@ -21,14 +22,28 @@ const OperationMap = ({
     onPointChange, // pass to enable pinning
     pinning = false, // when true, a map click drops the pin
     focus = null, // { latitude, longitude, zoom }
+    children = null, // extra map layers/markers (e.g. <SightingsLayer />)
+    styleKey = null, // which entry of map_styles to show (defaults to the app's light/dark mode)
 }) => {
-    const { map_token, map_styles } = useAppState();
+    const { map_token, map_styles, darkMode } = useAppState();
     const mapRef = useRef(null);
     const drawRef = useRef(null);
     const [mapLoaded, setMapLoaded] = useState(false);
     const [hoveredZoneId, setHoveredZoneId] = useState(null);
     // true while the polygon tool is active, so pins don't swallow the clicks
     const [drawing, setDrawing] = useState(false);
+
+    // which basemap to draw (the page's style switcher controls `styleKey`)
+    const styleOptions = useMemo(
+        () => getStyleOptions(map_styles),
+        [map_styles]
+    );
+    const activeStyle =
+        styleOptions.find((o) => o.key === styleKey) ??
+        styleOptions.find(
+            (o) => o.key === defaultStyleKey(styleOptions, darkMode)
+        ) ??
+        null;
 
     // The draw tool is mounted the first time it's needed and then KEPT
     // mounted. Unmounting/re-mounting it on every "Add area" is what broke
@@ -68,6 +83,24 @@ const OperationMap = ({
             duration: 800,
         });
     }, [mapLoaded, focus?.latitude, focus?.longitude]);
+
+    // keep the canvas in sync with its container (sidebar toggle, animations, window resize)
+    useEffect(() => {
+        if (!mapLoaded) return;
+        const map = mapRef.current?.getMap();
+        const el = map?.getContainer();
+        if (!el) return;
+
+        map.resize();
+        const t = setTimeout(() => map.resize(), 400); // after the fade-in finishes
+        const ro = new ResizeObserver(() => map.resize());
+        ro.observe(el);
+
+        return () => {
+            clearTimeout(t);
+            ro.disconnect();
+        };
+    }, [mapLoaded]);
 
     const operationFeature = useMemo(
         () =>
@@ -114,8 +147,8 @@ const OperationMap = ({
                 zoom: 14,
             }}
             mapboxAccessToken={map_token}
-            // realistic satellite imagery with street/place labels
-            mapStyle={map_styles.realistic}
+            // switchable from the page (defaults to the app's light/dark mode)
+            mapStyle={activeStyle?.url ?? map_styles?.realistic}
             maxZoom={20}
             style={{ width: "100%", height: "100%" }}
             cursor={pinning ? "crosshair" : undefined}
@@ -319,6 +352,9 @@ const OperationMap = ({
                     />
                 </Marker>
             )}
+
+            {/* extra layers/markers passed in by the page */}
+            {children}
         </Map>
     );
 };

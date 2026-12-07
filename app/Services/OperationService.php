@@ -34,7 +34,11 @@ class OperationService
 
     public function getOperation(int $id): Operation
     {
-        return Operation::with(['zone:id,zone_name', 'areas.users'])->findOrFail($id);
+        return Operation::with([
+            'zone:id,zone_name',
+            'watchList:id,type,identifier,status',
+            'areas.users',
+        ])->findOrFail($id);
     }
 
     public function createOperation(array $data): Operation
@@ -42,7 +46,7 @@ class OperationService
         return DB::transaction(function () use ($data) {
             $data = $this->prepareGeofence($data);
 
-            return Operation::create($data)->load(['zone:id,zone_name', 'areas']);
+            return Operation::create($data)->load(['zone:id,zone_name', 'watchList:id,type,identifier,status', 'areas']);
         });
     }
 
@@ -52,7 +56,7 @@ class OperationService
             $data = $this->prepareGeofence($data);
             $operation->update($data);
 
-            return $operation->refresh()->load(['zone:id,zone_name', 'areas']);
+            return $operation->refresh()->load(['zone:id,zone_name', 'watchList:id,type,identifier,status', 'areas']);
         });
     }
 

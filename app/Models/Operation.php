@@ -19,6 +19,7 @@ class Operation extends Model
         'status',
         'event_date',
         'zone_id',
+        'watch_list_id',
     ];
 
     /**
@@ -50,5 +51,10 @@ class Operation extends Model
     public function zone(): BelongsTo
     {
         return $this->belongsTo(Zone::class);
+    }
+
+    public function watchList()
+    {
+        return $this->belongsTo(WatchList::class)->withTrashed();
     }
 }
